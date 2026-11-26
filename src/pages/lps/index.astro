@@ -150,6 +150,17 @@ import BaseLayout from '../../layouts/BaseLayout.astro';
             </div>
           </div>
 
+          <!-- Only shown once a game has a winner -->
+          <div class="card hidden" id="adNewGameCard">
+            <h2>New game</h2>
+            <p class="muted" style="margin:0 0 12px">
+              Archives this game, puts everyone back in and marks them unpaid
+              (same names and PINs), and opens entries. Starts on the gameweek
+              after next, so there's a week to take entries and collect money.
+            </p>
+            <button class="btn danger" id="btnNewGame">Start a new game</button>
+          </div>
+
           <div class="card">
             <h2>The week</h2>
             <div class="row" style="margin-bottom:10px">
@@ -967,6 +978,7 @@ async function loadAdmin(){
       : d.entries === 'running'
         ? 'Entries are CLOSED. Gameweek ' + d.gameweek + ' is live.'
         : 'Game marked finished.';
+    $('adNewGameCard').classList.toggle('hidden', d.entries !== 'finished');
 
     const alive = d.players.filter(p=>p.status==='alive');
     const paid = d.players.filter(p=>p.paid);
@@ -1152,6 +1164,19 @@ document.querySelectorAll('[data-entries]').forEach(b=>{
       await loadAdmin();
     }catch(err){ adOut('Failed: ' + err.message); }
   });
+});
+
+$('btnNewGame').addEventListener('click', async ()=>{
+  if(!confirm('Start a new game?\n\n'
+    + 'The finished game is archived in the spreadsheet. Everyone is put back in, '
+    + 'marked unpaid, with all twenty teams available, and entries open.\n\n'
+    + 'This can\'t be undone from here.')) return;
+  adOut('Setting up the new game — this takes a few seconds…');
+  try{
+    adOut(await adminApi('newgame'));
+    await loadAdmin();
+    await refresh();
+  }catch(err){ adOut('Failed: ' + err.message); }
 });
 
 let WA = null;   // the three messages, fetched once per unlock
